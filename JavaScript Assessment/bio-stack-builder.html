@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bio-Stack — Creator Link Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F3EC;
+    --ink:#1D1B16;
+    --ink-soft:#5B584E;
+    --line:#1D1B16;
+    --card:#FFFFFF;
+    --lime:#C6FF3D;
+    --coral:#FF5A36;
+    --shadow-color:#1D1B16;
+    --radius:14px;
+  }
+  [data-theme="dark"]{
+    --paper:#121212;
+    --ink:#F5F2EA;
+    --ink-soft:#A8A498;
+    --line:#F5F2EA;
+    --card:#1B1B18;
+    --shadow-color:#000000;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    transition:background .3s ease,color .3s ease;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Bricolage Grotesque',sans-serif;}
+
+  /* ===== Header ===== */
+  header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 6vw;
+    border-bottom:2px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:34px;height:34px;background:var(--ink);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Bricolage Grotesque',sans-serif;font-weight:800;border-radius:8px;
+    transform:rotate(-6deg);
+  }
+  .brand h1{font-size:1.1rem;margin:0;letter-spacing:-0.02em;}
+  .brand span{display:block;font-size:0.68rem;color:var(--ink-soft);letter-spacing:0.08em;text-transform:uppercase;}
+
+  .theme-toggle{
+    display:flex;align-items:center;gap:8px;
+    border:2px solid var(--line);border-radius:999px;padding:5px;cursor:pointer;
+    background:var(--card);
+  }
+  .theme-toggle button{
+    border:none;background:transparent;padding:6px 14px;border-radius:999px;
+    font-family:'IBM Plex Mono',monospace;font-size:0.72rem;cursor:pointer;color:var(--ink-soft);
+    text-transform:uppercase;letter-spacing:.05em;
+  }
+  .theme-toggle button.active{background:var(--ink);color:var(--paper);}
+
+  /* ===== Layout ===== */
+  main{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:32px;
+    padding:6vw;
+    max-width:1180px;
+    margin:0 auto;
+  }
+  @media(min-width:900px){
+    main{grid-template-columns: 0.95fr 1.05fr; align-items:start;}
+  }
+
+  /* On mobile, preview (link-tree) comes first visually */
+  .preview-wrap{order:1;}
+  .editor-wrap{order:2;}
+  @media(min-width:900px){
+    .preview-wrap{order:2;position:sticky;top:24px;}
+    .editor-wrap{order:1;}
+  }
+
+  h2.section-title{
+    font-family:'Bricolage Grotesque',sans-serif;
+    font-size:1.15rem;font-weight:700;margin:0 0 14px 0;
+    display:flex;align-items:center;gap:10px;
+  }
+  h2.section-title .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:0.65rem;
+    border:1.5px solid var(--line);border-radius:6px;padding:2px 8px;
+    color:var(--ink-soft);font-weight:500;
+  }
+
+  /* ===== Editor Card ===== */
+  .panel{
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px;
+    margin-bottom:22px;
+    box-shadow:6px 6px 0 var(--shadow-color);
+  }
+  label{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:6px;
+  }
+  input[type=text], input[type=url], textarea{
+    width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;font-size:0.92rem;
+    margin-bottom:14px;
+  }
+  input:focus, textarea:focus, button:focus-visible{
+    outline:3px solid var(--lime);outline-offset:1px;
+  }
+  textarea{resize:vertical;min-height:60px;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.field-row{grid-template-columns:1fr;}}
+
+  .btn{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:0.8rem;
+    text-transform:uppercase;letter-spacing:.05em;
+    border:2px solid var(--line);border-radius:8px;padding:11px 18px;
+    cursor:pointer;background:var(--ink);color:var(--paper);
+    transition:transform .12s ease;
+  }
+  .btn:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--shadow-color);}
+  .btn:active{transform:translate(0,0);box-shadow:none;}
+  .btn.secondary{background:var(--card);color:var(--ink);}
+  .btn.accent{background:var(--lime);color:#141400;border-color:var(--line);}
+
+  .error-msg{
+    color:var(--coral);font-family:'IBM Plex Mono',monospace;font-size:0.75rem;
+    margin:-8px 0 12px 0;min-height:16px;
+  }
+
+  /* ===== Links list (editor) ===== */
+  .link-row{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:12px 4px;border-bottom:1.5px dashed var(--line);
+  }
+  .link-row:last-child{border-bottom:none;}
+  .link-info strong{display:block;font-size:0.92rem;}
+  .link-info span{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--ink-soft);word-break:break-all;}
+  .remove-btn{
+    border:2px solid var(--coral);color:var(--coral);background:transparent;
+    border-radius:7px;width:34px;height:34px;flex:none;cursor:pointer;font-size:1rem;line-height:1;
+  }
+  .remove-btn:hover{background:var(--coral);color:var(--paper);}
+  .empty-note{color:var(--ink-soft);font-size:0.85rem;font-style:italic;}
+
+  /* ===== Profile settings compact ===== */
+  .follower-input{display:flex;gap:10px;align-items:center;}
+  .follower-input input{margin-bottom:0;}
+
+  /* ===== Preview / Phone card ===== */
+  .phone{
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:28px;
+    padding:34px 26px;
+    max-width:380px;
+    margin:0 auto;
+    position:relative;
+    box-shadow:8px 8px 0 var(--shadow-color);
+  }
+  .verified-stamp{
+    position:absolute;top:-14px;right:18px;
+    background:var(--lime);color:#141400;
+    border:2px solid var(--line);border-radius:8px;
+    padding:5px 10px;font-family:'IBM Plex Mono',monospace;font-size:0.66rem;
+    font-weight:700;letter-spacing:.04em;transform:rotate(-8deg);
+    display:none;
+  }
+  .verified-stamp.show{display:block;}
+
+  .avatar{
+    width:74px;height:74px;border-radius:50%;
+    background:var(--ink);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Bricolage Grotesque',sans-serif;font-size:1.6rem;font-weight:700;
+    margin:0 auto 14px auto;border:2px solid var(--line);
+  }
+  .profile-name{
+    text-align:center;font-family:'Bricolage Grotesque',sans-serif;
+    font-size:1.3rem;font-weight:700;margin:0 0 4px 0;letter-spacing:-0.01em;
+  }
+  .profile-bio{text-align:center;color:var(--ink-soft);font-size:0.85rem;margin:0 0 6px 0;}
+  .profile-followers{
+    text-align:center;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;
+    color:var(--ink-soft);margin-bottom:22px;
+  }
+
+  .preview-links{display:flex;flex-direction:column;gap:12px;}
+  .preview-link{
+    display:flex;justify-content:space-between;align-items:center;
+    border:2px solid var(--line);border-radius:12px;
+    padding:13px 16px;text-decoration:none;color:var(--ink);
+    background:var(--paper);font-weight:600;font-size:0.92rem;
+    transition:transform .12s ease;
+  }
+  .preview-link:hover{transform:translateY(-3px);box-shadow:4px 4px 0 var(--shadow-color);}
+  .preview-link .arrow{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  .preview-empty{
+    text-align:center;color:var(--ink-soft);font-size:0.82rem;
+    border:2px dashed var(--line);border-radius:12px;padding:24px;
+  }
+
+  footer{
+    text-align:center;padding:26px;font-family:'IBM Plex Mono',monospace;
+    font-size:0.7rem;color:var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">B/</div>
+    <div>
+      <h1 class="display">Bio-Stack</h1>
+      <span>Creator Link Manager</span>
+    </div>
+  </div>
+  <div class="theme-toggle" id="themeToggle">
+    <button id="lightBtn" class="active" type="button">Light</button>
+    <button id="darkBtn" type="button">Dark</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= EDITOR ================= -->
+  <section class="editor-wrap">
+
+    <div class="panel">
+      <h2 class="section-title">Profile <span class="tag">01</span></h2>
+      <label for="nameInput">Display name</label>
+      <input type="text" id="nameInput" placeholder="e.g. Aanya Shah" maxlength="40">
+      <label for="bioInput">Short bio</label>
+      <textarea id="bioInput" placeholder="Filmmaker. Coffee snob. Posting weekly." maxlength="120"></textarea>
+      <label for="followerInput">Follower count</label>
+      <div class="follower-input">
+        <input type="text" id="followerInput" placeholder="e.g. 12500" inputmode="numeric">
+        <button class="btn secondary" id="saveProfileBtn" type="button">Save</button>
+      </div>
+      <div class="error-msg" id="profileError"></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title">Add a link <span class="tag">02</span></h2>
+      <form id="linkForm" novalidate>
+        <label for="titleInput">Title</label>
+        <input type="text" id="titleInput" placeholder="e.g. My YouTube Channel" maxlength="40">
+        <label for="urlInput">URL</label>
+        <input type="text" id="urlInput" placeholder="https://youtube.com/@yourname">
+        <div class="error-msg" id="linkError"></div>
+        <button class="btn accent" type="submit">+ Add link</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title">Your links <span class="tag" id="linkCountTag">0</span></h2>
+      <div id="linkList"></div>
+    </div>
+
+  </section>
+
+  <!-- ================= PREVIEW ================= -->
+  <section class="preview-wrap">
+    <h2 class="section-title">Profile preview <span class="tag">Live</span></h2>
+    <div class="phone">
+      <div class="verified-stamp" id="verifiedStamp">✓ Verified</div>
+      <div class="avatar" id="avatarInitials">?</div>
+      <p class="profile-name" id="previewName">Your Name</p>
+      <p class="profile-bio" id="previewBio">Add a bio to introduce yourself.</p>
+      <p class="profile-followers mono" id="previewFollowers">0 followers</p>
+      <div class="preview-links" id="previewLinks">
+        <div class="preview-empty">No links yet — add one on the left.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>TOPS Technologies · JavaScript Essentials &amp; Advanced · Bio-Stack Builder</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Storage keys ---------- */
+  const LINKS_KEY = "bioStack.links";
+  const PROFILE_KEY = "bioStack.profile";
+  const THEME_KEY = "bioStack.theme";
+  const VERIFIED_THRESHOLD = 10000;
+
+  /* ---------- State ---------- */
+  let links = loadLinks();
+  let profile = loadProfile();
+
+  /* ---------- DOM refs ---------- */
+  const linkForm = document.getElementById("linkForm");
+  const titleInput = document.getElementById("titleInput");
+  const urlInput = document.getElementById("urlInput");
+  const linkError = document.getElementById("linkError");
+  const linkList = document.getElementById("linkList");
+  const linkCountTag = document.getElementById("linkCountTag");
+
+  const nameInput = document.getElementById("nameInput");
+  const bioInput = document.getElementById("bioInput");
+  const followerInput = document.getElementById("followerInput");
+  const saveProfileBtn = document.getElementById("saveProfileBtn");
+  const profileError = document.getElementById("profileError");
+
+  const previewName = document.getElementById("previewName");
+  const previewBio = document.getElementById("previewBio");
+  const previewFollowers = document.getElementById("previewFollowers");
+  const previewLinks = document.getElementById("previewLinks");
+  const avatarInitials = document.getElementById("avatarInitials");
+  const verifiedStamp = document.getElementById("verifiedStamp");
+
+  const lightBtn = document.getElementById("lightBtn");
+  const darkBtn = document.getElementById("darkBtn");
+
+  /* ---------- Persistence helpers ---------- */
+  function loadLinks(){
+    try{
+      const raw = localStorage.getItem(LINKS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){
+      console.error("Could not parse stored links, resetting.", e);
+      return [];
+    }
+  }
+  function saveLinks(){
+    localStorage.setItem(LINKS_KEY, JSON.stringify(links));
+  }
+  function loadProfile(){
+    try{
+      const raw = localStorage.getItem(PROFILE_KEY);
+      return raw ? JSON.parse(raw) : { name:"", bio:"", followers:0 };
+    }catch(e){
+      return { name:"", bio:"", followers:0 };
+    }
+  }
+  function saveProfile(){
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  }
+
+  /* ---------- URL validation ---------- */
+  function isValidUrl(value){
+    // Must start with https:// and be a structurally valid URL
+    const pattern = /^https:\/\/[^\s/$.?#][^\s]*$/i;
+    if(!pattern.test(value)) return false;
+    try{
+      new URL(value);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  /* ---------- Rendering ---------- */
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, ch => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[ch]));
+  }
+
+  function renderEditorList(){
+    if(links.length === 0){
+      linkList.innerHTML = `<p class="empty-note">No links added yet.</p>`;
+    } else {
+      linkList.innerHTML = links.map(link => `
+        <div class="link-row" data-id="${link.id}">
+          <div class="link-info">
+            <strong>${escapeHtml(link.title)}</strong>
+            <span>${escapeHtml(link.url)}</span>
+          </div>
+          <button class="remove-btn" data-id="${link.id}" title="Remove link" type="button">✕</button>
+        </div>
+      `).join("");
+    }
+    linkCountTag.textContent = links.length;
+  }
+
+  function renderPreviewLinks(){
+    if(links.length === 0){
+      previewLinks.innerHTML = `<div class="preview-empty">No links yet — add one on the left.</div>`;
+      return;
+    }
+    previewLinks.innerHTML = links.map(link => `
+      <a class="preview-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">
+        <span>${escapeHtml(link.title)}</span>
+        <span class="arrow">↗</span>
+      </a>
+    `).join("");
+  }
+
+  function renderProfile(){
+    const name = profile.name && profile.name.trim() ? profile.name.trim() : "Your Name";
+    const bio = profile.bio && profile.bio.trim() ? profile.bio.trim() : "Add a bio to introduce yourself.";
+    const followers = Number(profile.followers) || 0;
+
+    previewName.textContent = name;
+    previewBio.textContent = bio;
+    previewFollowers.textContent = followers.toLocaleString() + " followers";
+
+    const initials = name === "Your Name" ? "?" :
+      name.trim().split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
+    avatarInitials.textContent = initials;
+
+    // Verified badge: truthy check + threshold comparison
+    const isVerified = followers >= VERIFIED_THRESHOLD;
+    verifiedStamp.classList.toggle("show", isVerified);
+
+    nameInput.value = profile.name || "";
+    bioInput.value = profile.bio || "";
+    followerInput.value = profile.followers || "";
+  }
+
+  function renderAll(){
+    renderEditorList();
+    renderPreviewLinks();
+    renderProfile();
+  }
+
+  /* ---------- Event: add link ---------- */
+  linkForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    linkError.textContent = "";
+
+    const title = titleInput.value.trim();
+    const url = urlInput.value.trim();
+
+    if(!title || !url){
+      linkError.textContent = "Both title and URL are required.";
+      return;
+    }
+    if(!isValidUrl(url)){
+      linkError.textContent = "Enter a valid URL that starts with https://";
+      return;
+    }
+
+    const newLink = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      title: title,
+      url: url
+    };
+    links.push(newLink);
+    saveLinks();
+    renderEditorList();
+    renderPreviewLinks();
+
+    linkForm.reset();
+    titleInput.focus();
+  });
+
+  /* ---------- Event delegation: delete link ---------- */
+  linkList.addEventListener("click", function(e){
+    const btn = e.target.closest(".remove-btn");
+    if(!btn) return;
+    const id = btn.getAttribute("data-id");
+    links = links.filter(link => link.id !== id);
+    saveLinks();
+    renderEditorList();
+    renderPreviewLinks();
+  });
+
+  /* ---------- Event: save profile ---------- */
+  saveProfileBtn.addEventListener("click", function(){
+    profileError.textContent = "";
+    const followersRaw = followerInput.value.trim();
+    const followersNum = followersRaw === "" ? 0 : Number(followersRaw);
+
+    if(followersRaw !== "" && (isNaN(followersNum) || followersNum < 0)){
+      profileError.textContent = "Follower count must be a positive number.";
+      return;
+    }
+
+    profile = {
+      name: nameInput.value.trim(),
+      bio: bioInput.value.trim(),
+      followers: followersNum
+    };
+    saveProfile();
+    renderProfile();
+  });
+
+  /* ---------- Theme engine ---------- */
+  function applyTheme(theme){
+    document.documentElement.setAttribute("data-theme", theme);
+    lightBtn.classList.toggle("active", theme === "light");
+    darkBtn.classList.toggle("active", theme === "dark");
+    localStorage.setItem(THEME_KEY, theme);
+  }
+  lightBtn.addEventListener("click", () => applyTheme("light"));
+  darkBtn.addEventListener("click", () => applyTheme("dark"));
+
+  /* ---------- Init ---------- */
+  function init(){
+    const storedTheme = localStorage.getItem(THEME_KEY) || "light";
+    applyTheme(storedTheme);
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+
+</body>
+</html>
